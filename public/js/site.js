@@ -88,21 +88,18 @@
     }
   }));
 
-  // Gentle reveal animations (with a safe fallback for older browsers).
-  const revealItems = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const revealObserver = new IntersectionObserver((entries, observer) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.08, rootMargin: '0px 0px -35px 0px' });
-    revealItems.forEach((item) => revealObserver.observe(item));
-  } else {
-    revealItems.forEach((item) => item.classList.add('is-visible'));
-  }
+  // Prefetch a page on hover or touch so the click feels instant.
+  const prefetched = new Set();
+  const prefetch = (event) => {
+    const link = event.target.closest?.('a[href]');
+    if (!link || link.origin !== window.location.origin || link.hasAttribute('download') || navigator.connection?.saveData) return;
+    const url = link.pathname + link.search;
+    if (link.pathname === window.location.pathname || prefetched.has(url) || prefetched.size > 30) return;
+    prefetched.add(url);
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: url }));
+  };
+  document.addEventListener('pointerover', prefetch, { passive: true });
+  document.addEventListener('touchstart', prefetch, { passive: true });
 
   // Reading progress line.
   const progressBar = document.getElementById('reading-progress-bar');
@@ -111,7 +108,7 @@
     if (!progressBar) return;
     const scrollable = document.documentElement.scrollHeight - window.innerHeight;
     const progress = scrollable > 0 ? Math.max(0, Math.min(100, (window.scrollY / scrollable) * 100)) : 0;
-    progressBar.style.width = `${progress}%`;
+    progressBar.style.transform = `scaleX(${progress / 100})`;
     ticking = false;
   }
   window.addEventListener('scroll', () => {
