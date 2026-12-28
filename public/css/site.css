@@ -409,3 +409,39 @@ img.is-broken{visibility:hidden}
 .topbar.is-home:not(.is-stuck){background:linear-gradient(180deg,rgba(8,18,32,.75),rgba(8,18,32,0));box-shadow:none}
 .topbar.is-stuck{height:66px}
 .home-main .hero{min-height:min(880px,100vh);padding-top:calc(var(--bar) + 40px)}
+
+/* Motion: only for visitors who have not asked for reduced motion */
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+  @keyframes rise{from{opacity:0;translate:0 28px}to{opacity:1;translate:0 0}}
+  @keyframes drop{from{opacity:0;translate:0 -8px}to{opacity:1;translate:0 0}}
+  @keyframes settle{from{scale:1.12}to{scale:1.04}}
+  .rv{opacity:0}
+  .rv.in{animation:rise .7s cubic-bezier(.2,.7,.2,1) var(--delay,0s) both}
+  .hero-copy>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+  .hero-copy>:nth-child(2){animation-delay:.12s}
+  .hero-copy>:nth-child(3){animation-delay:.24s}
+  .hero-copy>:nth-child(4){animation-delay:.36s}
+  .hero-bg{will-change:transform}
+  .hero-bg img{animation:settle 2.4s cubic-bezier(.2,.7,.2,1) both}
+  .nav-dropdown[open]>.dropdown-panel{animation:drop .22s ease-out both}
+  .drawer-group[open]>a{animation:drop .25s ease-out both}
+  .quiz-question:not([hidden]),.quiz-explanation:not([hidden]),.quiz-results:not([hidden]){animation:rise .4s ease-out both}
+  .nav-dropdown>summary i{transition:transform .25s}
+  .nav-dropdown[open]>summary i{transform:translateY(1px) rotate(225deg)}
+  .top-nav-link,.nav-dropdown>summary{position:relative;transition:color .2s}
+  .top-nav-link::after,.nav-dropdown>summary::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:var(--sun);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+  .top-nav-link:hover::after,.top-nav-link.is-active::after,.nav-dropdown>summary:hover::after,.nav-dropdown[open]>summary::after{transform:scaleX(1)}
+  .dropdown-panel a,.site-footer a,.toc-nav a,.icon-button,.filter-pill,.quiz-option,.drawer a,.search-result{transition:color .2s,background-color .2s,border-color .2s,transform .2s,translate .2s}
+  .dropdown-panel a:hover,.site-footer nav a:hover,.search-result:hover,.quiz-option:hover:not(:disabled){translate:4px 0}
+  .media img,.range-card-image img,.theme-card-image img,.topic-library-image img,.related-card>img{transition:scale .7s cubic-bezier(.2,.7,.2,1)}
+  .media:hover img,.range-card:hover img,.theme-card:hover img,.topic-library-card:hover img,.related-card:hover>img{scale:1.07}
+  .related-card{overflow:hidden}
+  .way-card,.range-card,.theme-card,.topic-library-card,.related-card,.reference-card,.feature-bar a{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,border-color .35s}
+  .way-icon{transition:transform .35s,background-color .35s}
+  .way-card:hover .way-icon{transform:scale(1.1) rotate(-6deg)}
+  body,.way-card,.range-card,.theme-card,.field-card,.quiz-panel,.band-mist{transition-timing-function:cubic-bezier(.2,.7,.2,1)}
+  body{transition:background-color .35s,color .35s}
+}
+@media print{.rv{opacity:1}}

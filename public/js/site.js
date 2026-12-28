@@ -331,4 +331,55 @@
   window.addEventListener('scroll', updateTopbar, { passive: true });
   updateTopbar();
 
+  // Motion effects, skipped when the visitor prefers reduced motion.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    // Sections and cards rise into view as they are scrolled to.
+    const targets = document.querySelectorAll('.reveal, .head, .hero-strip a, .welcome-copy, .welcome-photo, .way-card, .panel, .range-card, .field-card, .feature-bar a, .theme-card, .stat, .closing-in, .related-card, .footer-cols > *');
+    const revealer = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry, order) => {
+        entry.target.style.setProperty('--delay', `${Math.min(order, 5) * 0.08}s`);
+        entry.target.classList.add('in');
+        revealer.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -40px 0px' });
+    targets.forEach((target) => {
+      target.classList.add('rv');
+      target.addEventListener('animationend', (event) => { if (event.target === target) target.classList.remove('rv', 'in'); });
+      revealer.observe(target);
+    });
+
+    // Home page numbers count up once.
+    const counter = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry) => {
+        const node = entry.target;
+        const total = Number(node.textContent);
+        counter.unobserve(node);
+        if (!total) return;
+        let start;
+        const step = (now) => {
+          start ??= now;
+          const t = Math.min(1, (now - start) / 1200);
+          node.textContent = Math.round(total * (1 - Math.pow(1 - t, 3)));
+          if (t < 1) window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+      });
+    }, { threshold: 0.6 });
+    document.querySelectorAll('.stat strong').forEach((node) => counter.observe(node));
+
+    // Gentle parallax on the home hero.
+    const heroBg = document.querySelector('.hero-bg');
+    if (heroBg) {
+      let waiting = false;
+      window.addEventListener('scroll', () => {
+        if (waiting) return;
+        waiting = true;
+        window.requestAnimationFrame(() => {
+          if (window.scrollY < window.innerHeight) heroBg.style.transform = `translate3d(0, ${window.scrollY * 0.25}px, 0)`;
+          waiting = false;
+        });
+      }, { passive: true });
+    }
+  }
+
 })();
