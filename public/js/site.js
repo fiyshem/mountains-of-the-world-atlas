@@ -3,8 +3,6 @@
 (() => {
   const root = document.documentElement;
   const body = document.body;
-  const shell = document.querySelector('.app-shell');
-  const mobileBreakpoint = window.matchMedia('(max-width: 1020px)');
   const safeStore = {
     get(key) { try { return window.localStorage.getItem(key); } catch (_) { return null; } },
     set(key, value) { try { window.localStorage.setItem(key, value); } catch (_) { /* Storage may be unavailable; the page still works. */ } }
@@ -28,7 +26,7 @@
     root.dataset.theme = next;
     if (themeButton) themeButton.setAttribute('aria-label', next === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) themeColor.setAttribute('content', next === 'dark' ? '#151b18' : '#f6f7f2');
+    if (themeColor) themeColor.setAttribute('content', next === 'dark' ? '#0b141f' : '#0e1f33');
     if (persist) safeStore.set('mountain-atlas-theme', next);
   }
   if (themeButton) {
@@ -36,51 +34,34 @@
     themeButton.addEventListener('click', () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
   }
 
-  // Sidebar uses a collapsed desktop rail and a modal drawer on smaller screens.
-  const sidebarButton = document.querySelector('[data-sidebar-toggle]');
-  const backdrop = document.querySelector('[data-sidebar-backdrop]');
-  function openMobileSidebar(open) {
-    body.classList.toggle('sidebar-mobile-open', open);
-    if (sidebarButton) sidebarButton.setAttribute('aria-expanded', String(open));
-    if (open && sidebarButton) {
-      const firstLink = document.querySelector('.sidebar a');
-      if (firstLink) firstLink.focus({ preventScroll: true });
-    }
+  // Slide-in menu for smaller screens.
+  const menuButton = document.querySelector('[data-menu-toggle]');
+  function setMenu(open) {
+    const wasOpen = body.classList.contains('menu-open');
+    body.classList.toggle('menu-open', open);
+    if (!menuButton) return;
+    menuButton.setAttribute('aria-expanded', String(open));
+    if (open) document.querySelector('.drawer-close')?.focus({ preventScroll: true });
+    else if (wasOpen) menuButton.focus({ preventScroll: true });
   }
-  if (shell && sidebarButton) {
-    const storedCollapsed = safeStore.get('mountain-atlas-sidebar-collapsed') === 'true';
-    if (!mobileBreakpoint.matches && storedCollapsed) shell.classList.add('is-sidebar-collapsed');
-    sidebarButton.setAttribute('aria-expanded', String(!shell.classList.contains('is-sidebar-collapsed')));
-    sidebarButton.addEventListener('click', () => {
-      if (mobileBreakpoint.matches) {
-        openMobileSidebar(!body.classList.contains('sidebar-mobile-open'));
-      } else {
-        shell.classList.toggle('is-sidebar-collapsed');
-        const expanded = !shell.classList.contains('is-sidebar-collapsed');
-        sidebarButton.setAttribute('aria-expanded', String(expanded));
-        sidebarButton.setAttribute('aria-label', expanded ? 'Collapse navigation' : 'Expand navigation');
-        safeStore.set('mountain-atlas-sidebar-collapsed', String(!expanded));
-      }
-    });
-  }
-  if (backdrop) backdrop.addEventListener('click', () => openMobileSidebar(false));
-  document.querySelectorAll('.sidebar a').forEach((link) => link.addEventListener('click', () => openMobileSidebar(false)));
+  menuButton?.addEventListener('click', () => setMenu(true));
+  document.querySelectorAll('[data-menu-close]').forEach((node) => node.addEventListener('click', () => setMenu(false)));
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      openMobileSidebar(false);
+      setMenu(false);
       document.querySelectorAll('.nav-dropdown[open]').forEach((menu) => menu.removeAttribute('open'));
     }
   });
-  mobileBreakpoint.addEventListener?.('change', (event) => {
-    if (!event.matches) openMobileSidebar(false);
-    if (sidebarButton) sidebarButton.setAttribute('aria-expanded', String(event.matches ? body.classList.contains('sidebar-mobile-open') : !shell?.classList.contains('is-sidebar-collapsed')));
-  });
+  window.matchMedia('(min-width: 1281px)').addEventListener?.('change', (event) => { if (event.matches) setMenu(false); });
 
   // Dropdowns close when the user clicks outside them.
   const dropdowns = [...document.querySelectorAll('.nav-dropdown')];
   document.addEventListener('click', (event) => {
     dropdowns.forEach((menu) => { if (!menu.contains(event.target)) menu.removeAttribute('open'); });
   });
+  dropdowns.forEach((menu) => menu.addEventListener('toggle', () => {
+    if (menu.open) dropdowns.forEach((other) => { if (other !== menu) other.removeAttribute('open'); });
+  }));
   dropdowns.forEach((menu) => menu.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown') {
       const links = [...menu.querySelectorAll('.dropdown-panel a')];
@@ -332,5 +313,22 @@
       if (empty) empty.hidden = visibleTotal > 0;
     });
   }
+
+  // If a picture and its fallback are both missing, show the mountain artwork behind it.
+  document.querySelectorAll('img').forEach((img) => {
+    const check = () => {
+      const fallback = img.dataset.imageFallback || '/img/global-ranges.svg';
+      if (img.getAttribute('src') === fallback || img.dataset.retried) img.classList.add('is-broken');
+      else { img.dataset.retried = 'true'; img.src = fallback; }
+    };
+    img.addEventListener('error', check);
+    if (img.complete && img.getAttribute('src') && img.naturalWidth === 0 && img.loading !== 'lazy') check();
+  });
+
+  // Top bar turns solid after scrolling.
+  const topbar = document.querySelector('.topbar');
+  const updateTopbar = () => topbar?.classList.toggle('is-stuck', window.scrollY > 40);
+  window.addEventListener('scroll', updateTopbar, { passive: true });
+  updateTopbar();
 
 })();
